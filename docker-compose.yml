@@ -1,0 +1,111 @@
+
+x-airflow-common:
+  # Constrói a imagem a partir do seu Dockerfile (com os pacotes de IA embutidos)
+  &airflow-common
+  build: .
+  # Lê automaticamente o arquivo .env localizado na raiz do projeto
+  env_file:
+    - .env
+  environment:
+    - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+    - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://airflow:airflow@postgres_dw:5432/airflow
+    - AIRFLOW__CORE__FERNET_KEY=FB1oqv9N2_H7Ch6B6S7N2Y2_Y88L6N2vX0=
+    - AIRFLOW__CORE__LOAD_EXAMPLES=false
+    # Injeta a chave do Gemini lida do seu arquivo .env
+    - GEMINI_API_KEY=${GEMINI_API_KEY}
+    # Configurações para simular a AWS localmente via LocalStack
+    - AWS_ENDPOINT_URL=http://localstack:4566
+    - AWS_ACCESS_KEY_ID=test
+    - AWS_SECRET_ACCESS_KEY=test
+    - AWS_DEFAULT_REGION=us-east-1
+  volumes:
+    # Mapeamento das pastas do projeto para dentro do ecossistema do Airflow
+    - ./05_dataops/dags:/opt/airflow/dags
+    - ./05_dataops/logs:/opt/airflow/logs
+    - ./01_bronze:/opt/airflow/01_bronze
+    - ./02_silver:/opt/airflow/02_silver
+    - ./03_gold:/opt/airflow/03_gold
+    - ./downloads_propai_raw:/opt/airflow/downloads_propai_raw
+  user: "${AIRFLOW_UID:-50000}:0"
+  depends_on:
+    postgres_dw:
+      condition: service_healthy
+
+services:
+  # Banco de Dados de Metadados do Airflow e do nosso Data Warehouse
+  postgres_dw:
+    image: postgres:15
+    environment:
+      - POSTGRES_USER=airflow
+      - POSTGRES_PASSWORD=airflow
+      - POSTGRES_DB=airflow
+    volumes:
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+      - pipeline-noticias-ia_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U airflow" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Inicialização do Banco de Dados e Usuário Admin do Airflow
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate &&
+        airflow users create \
+          --username admin \
+          --firstname Admin \
+          --lastname User \
+          --role Admin \
+          --email admin@example.com \
+          --password admin || true
+    restart: "no"
+
+  # Interface Web do Airflow (Painel de Controle das DAGs)
+  airflow-webserver:
+    <<: *airflow-common
+    command: webserver
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: [ "CMD", "curl", "--fail", "http://localhost:8080/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    depends_on:
+      postgres_dw:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+    restart: always
+
+  # Agendador do Airflow (O motor que dispara as tarefas e scripts)
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    depends_on:
+      postgres_dw:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+    restart: always
+
+  # Emulador da AWS Local (Nossa Camada Bronze e Silver no S3)
+  localstack:
+    image: localstack/localstack:3.4.0
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=s3
+    volumes:
+      - pipeline-noticias-ia_localstack_data:/var/lib/localstack
+
+volumes:
+  pipeline-noticias-ia_postgres_data:
+  pipeline-noticias-ia_localstack_data:

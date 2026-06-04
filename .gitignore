@@ -1,0 +1,43 @@
+
+#  Segurança & Privacidade
+
+.env
+*.env
+
+
+#  Python
+
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+
+
+#  Dados Locais (não versionar)
+
+downloads_propai_raw/
+*.json
+
+#  Airflow (logs locais)
+
+05_dataops/logs/
+
+
+#  Docker (volumes locais)
+
+*.log
+
+
+#  IDE / Editor
+
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db

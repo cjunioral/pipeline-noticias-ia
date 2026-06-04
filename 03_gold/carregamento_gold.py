@@ -3,6 +3,7 @@ import json
 import logging
 import boto3
 import psycopg2
+from datetime import datetime
 from psycopg2.extras import execute_values
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -119,7 +120,7 @@ def carregar_dados_na_gold():
             n.get('categoria_refinada', 'Geral'),
             n.get('tipo_evento', 'Outro'),
             n.get('score_relevancia', 0.0),
-            n.get('data_processamento', datetime.now().strftime('%Y-%m-%d') if 'datetime' in dir() else '2026-01-01')
+            n.get('data_processamento', datetime.now().strftime('%Y-%m-%d'))
         ))
         
         for entidade in n.get('entidades_citadas', []):

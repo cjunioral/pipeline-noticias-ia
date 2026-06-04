@@ -44,7 +44,7 @@ Este projeto implementa um **pipeline de dados completo** que extrai notícias e
 │   Task 1          Task 2           Task 3              Task 4           │
 │   ┌──────┐       ┌──────┐        ┌──────────┐        ┌──────────┐      │
 │   │Bucket│──────▶│Scraper│──────▶│Bronze S3 │──────▶│Silver IA │      │
-│   │ S3   │       │RSS G1 │       │JSON Bruto│       │Gemini 2.0│      │
+│   │ S3   │       │RSS G1 │       │JSON Bruto│       │Gemini 3.5│      │
 │   └──────┘       └──────┘        └──────────┘        └─────┬────┘      │
 │                                                             │           │
 │                                                             ▼           │
@@ -57,7 +57,7 @@ Este projeto implementa um **pipeline de dados completo** que extrai notícias e
   🥉 BRONZE              🥈 SILVER                   🥇 GOLD
   ─────────             ──────────                  ─────────
   Dados brutos          Enriquecimento              Star Schema
-  do RSS G1 RN          via Gemini 2.0 Flash        no PostgreSQL
+  do RSS G1 RN          via Gemini 3.5 Flash        no PostgreSQL
   (JSON no S3)          (JSON no S3)                (Tabelas Fato + Dimensões)
 ```
 
@@ -99,7 +99,7 @@ Este projeto implementa um **pipeline de dados completo** que extrai notícias e
 |---|---|---|
 | **Coleta** | Python + BeautifulSoup + RSS | Raspagem do feed de notícias do G1 RN |
 | **Armazenamento** | LocalStack (AWS S3 local) | Data Lake simulado (camadas Bronze e Silver) |
-| **IA/NLP** | Google Gemini 2.0 Flash | Análise de sentimento, categorização, extração de entidades e tópicos |
+| **IA/NLP** | Google Gemini 3.5 Flash | Análise de sentimento, categorização, extração de entidades e tópicos |
 | **Data Warehouse** | PostgreSQL 15 | Modelagem dimensional Star Schema (Camada Gold) |
 | **Orquestração** | Apache Airflow 2.8 | Agendamento e monitoramento do pipeline |
 | **Infraestrutura** | Docker + Docker Compose | Containerização de todos os serviços |

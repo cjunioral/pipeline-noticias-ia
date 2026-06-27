@@ -137,7 +137,7 @@ pipeline-noticias-ia/
 
 ### 1. Clone o repositório
 ```bash
-git clone https://github.com/SEU_USUARIO/pipeline-noticias-ia.git
+git clone https://github.com/cjunioral/pipeline-noticias-ia.git
 cd pipeline-noticias-ia
 ```
 
